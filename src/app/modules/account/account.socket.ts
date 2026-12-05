@@ -20,10 +20,7 @@ const extractHandshakeToken = (socket: Socket): string | undefined => {
  * Socket.IO handshake middleware that verifies the JWT from `socket.handshake.auth.token`
  * and attaches the authenticated user to `socket.data.user`.
  */
-export const socketAuthMiddleware = (
-  socket: Socket,
-  next: (err?: Error) => void,
-): void => {
+export const socketAuthMiddleware = (socket: Socket, next: (err?: Error) => void): void => {
   try {
     const token = extractHandshakeToken(socket);
     if (!token) {
@@ -46,4 +43,16 @@ export const socketAuthMiddleware = (
   } catch (err) {
     next(err instanceof Error ? err : new AppError('Unauthorized', 401));
   }
+};
+
+/**
+ * Extracts the verified user ID from `socket.data.user` (populated by `socketAuthMiddleware`).
+ * Never trusts `userId` or `senderId` from client event payloads.
+ */
+export const getSocketUserId = (socket: Socket): string => {
+  const userId = (socket.data.user as SocketUser | undefined)?.userId;
+  if (!userId) {
+    throw new AppError('Unauthorized', 401);
+  }
+  return userId;
 };

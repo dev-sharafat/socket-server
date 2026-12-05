@@ -16,6 +16,7 @@ Implement Issue 2.3 (`docs/milestones/02-authentication-security/issues/03-auth-
 ## Scope
 
 **In scope:**
+
 - Support `User` JWT payloads (`{ userId, email }`) in `src/app/middlewares/auth.ts` (preserving existing `Account` token support for backward compatibility) so `auth()` verifies the `Bearer` token and attaches the user identity to `req.user` (or throws `401` on missing/invalid/expired token or missing user).
 - Add `getMeFromDb` in `src/app/modules/account/account.service.ts` to fetch `prisma.user.findUnique({ where: { id: userId } })` and return the user profile excluding `password` (throwing `404` or `401` if not found).
 - Add `AccountController.getMe` in `src/app/modules/account/account.controller.ts` using `catchAsync` and `manageResponse` (status `200`).
@@ -24,6 +25,7 @@ Implement Issue 2.3 (`docs/milestones/02-authentication-security/issues/03-auth-
 - Add unit/integration tests in `src/app/modules/account/account.test.ts` covering valid Bearer token, missing token (`401`), invalid/expired token (`401`), and password exclusion.
 
 **Out of scope:**
+
 - Updating user profile (`PATCH /api/auth/me` or `/api/profile`).
 - Role-based authorization changes beyond `auth()` authentication.
 - Modifying Prisma schemas.

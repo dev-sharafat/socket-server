@@ -6,20 +6,20 @@ Status: drift detected
 
 ## Detected modules
 
-| Module | Route | Context | Status |
-| --- | --- | --- | --- |
-| account | /api/auth | modules/auth.md | documented |
+| Module  | Route        | Context            | Status     |
+| ------- | ------------ | ------------------ | ---------- |
+| account | /api/auth    | modules/auth.md    | documented |
 | profile | /api/profile | modules/profile.md | documented |
 
 ## Detected models
 
-| Name | Source |
-| --- | --- |
-| Account | prisma/schema/account.schema.prisma |
-| Profile | prisma/schema/profile.schema.prisma |
-| RateLimit | prisma/schema/account.schema.prisma |
-| RefreshToken | prisma/schema/account.schema.prisma |
-| SocialAccount | prisma/schema/account.schema.prisma |
+| Name            | Source                              |
+| --------------- | ----------------------------------- |
+| Account         | prisma/schema/account.schema.prisma |
+| Profile         | prisma/schema/profile.schema.prisma |
+| RateLimit       | prisma/schema/account.schema.prisma |
+| RefreshToken    | prisma/schema/account.schema.prisma |
+| SocialAccount   | prisma/schema/account.schema.prisma |
 | SocialLoginCode | prisma/schema/account.schema.prisma |
 
 ## Proposed changes

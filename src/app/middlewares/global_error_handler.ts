@@ -27,6 +27,9 @@ const globalErrorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
     statusCode = 404;
     message = 'Resource not found';
+  } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2023') {
+    statusCode = 400;
+    message = 'Invalid ID format';
   } else if (err?.status === 401 || err?.name === 'AuthenticationError') {
     // passport authentication failures
     statusCode = 401;

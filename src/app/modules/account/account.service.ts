@@ -2,6 +2,7 @@ import { Request } from 'express';
 import { configs } from '../../configs/index.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/app_error.js';
+import { getAuthenticatedUserId } from '../../utils/identity.js';
 import { jwtHelpers } from '../../utils/JWT.js';
 import { comparePassword, hashPassword } from '../../utils/password.js';
 import type { ChangePasswordInput, LoginInput, RegisterInput } from './account.validation.js';
@@ -33,10 +34,7 @@ const loginIntoDb = async (req: Request) => {
     where: { email },
   });
 
-  const passwordMatches = await comparePassword(
-    password,
-    user ? user.password : DUMMY_BCRYPT_HASH,
-  );
+  const passwordMatches = await comparePassword(password, user ? user.password : DUMMY_BCRYPT_HASH);
 
   if (!user || !passwordMatches) {
     throw new AppError('Invalid email or password', 401);
@@ -57,10 +55,7 @@ const loginIntoDb = async (req: Request) => {
 };
 
 const getMeFromDb = async (req: Request) => {
-  const userId = req.user?.accountId;
-  if (!userId) {
-    throw new AppError('You are not authorized', 401);
-  }
+  const userId = getAuthenticatedUserId(req);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -81,10 +76,7 @@ const getMeFromDb = async (req: Request) => {
 };
 
 const changePasswordInDb = async (req: Request) => {
-  const userId = req.user?.accountId;
-  if (!userId) {
-    throw new AppError('You are not authorized', 401);
-  }
+  const userId = getAuthenticatedUserId(req);
 
   const { currentPassword, newPassword } = req.body as ChangePasswordInput;
 

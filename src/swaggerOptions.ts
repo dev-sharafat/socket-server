@@ -3,6 +3,11 @@ import {
   accountSwaggerPaths,
   accountSwaggerSchemas,
 } from './app/modules/account/account.swagger.js';
+import { groupSwaggerPaths, groupSwaggerSchemas } from './app/modules/group/group.swagger.js';
+import {
+  messageSwaggerPaths,
+  messageSwaggerSchemas,
+} from './app/modules/message/message.swagger.js';
 
 export const swaggerOptions = {
   definition: {
@@ -17,9 +22,19 @@ export const swaggerOptions = {
         name: 'Auth',
         description: 'Authentication & account management',
       },
+      {
+        name: 'Groups',
+        description: 'Group creation, membership & role management',
+      },
+      {
+        name: 'Messages',
+        description: 'Group message history',
+      },
     ],
     paths: {
       ...accountSwaggerPaths,
+      ...groupSwaggerPaths,
+      ...messageSwaggerPaths,
     },
     servers:
       configs.env === 'production'
@@ -34,6 +49,8 @@ export const swaggerOptions = {
     components: {
       schemas: {
         ...accountSwaggerSchemas,
+        ...groupSwaggerSchemas,
+        ...messageSwaggerSchemas,
       },
       securitySchemes: {
         AuthorizationToken: {

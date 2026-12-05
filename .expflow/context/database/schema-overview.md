@@ -4,15 +4,18 @@ Database: prisma (PostgreSQL)
 Source of truth: the database schema files and migrations.
 
 <!-- expflow:models:start -->
-| Model | Source |
-| --- | --- |
-| Account | prisma/schema/account.schema.prisma |
-| Profile | prisma/schema/profile.schema.prisma |
-| RateLimit | prisma/schema/account.schema.prisma |
-| RefreshToken | prisma/schema/account.schema.prisma |
-| SocialAccount | prisma/schema/account.schema.prisma |
+
+| Model           | Source                              |
+| --------------- | ----------------------------------- |
+| Account         | prisma/schema/account.schema.prisma |
+| Profile         | prisma/schema/profile.schema.prisma |
+| RateLimit       | prisma/schema/account.schema.prisma |
+| RefreshToken    | prisma/schema/account.schema.prisma |
+| SocialAccount   | prisma/schema/account.schema.prisma |
 | SocialLoginCode | prisma/schema/account.schema.prisma |
+
 <!-- expflow:models:end -->
+
 ## Conventions
 
 - Keep one model per domain area; the `generate` command adds new model files.

@@ -46,7 +46,8 @@ const { default: accountRoute } = await import('./account.route.js');
 const { default: appRouter } = await import('../../../routes.js');
 const { loginSchema } = await import('./account.validation.js');
 const { hashPassword, comparePassword } = await import('../../utils/password.js');
-const { socketAuthMiddleware } = await import('./account.socket.js');
+const { getAuthenticatedUserId } = await import('../../utils/identity.js');
+const { socketAuthMiddleware, getSocketUserId } = await import('./account.socket.js');
 const { default: globalErrorHandler } = await import('../../middlewares/global_error_handler.js');
 
 const createTestApp = () => {
@@ -181,9 +182,7 @@ describe('GET /api/auth/me', () => {
       });
 
     const app = createTestApp();
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${token}`);
+    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -306,11 +305,10 @@ describe('socketAuthMiddleware', () => {
   });
 
   it('rejects connection when token is expired', () => {
-    const expiredToken = jwt.sign(
-      { userId: 'user-123', email: 'john@example.com' },
-      TEST_SECRET,
-      { algorithm: 'HS256', expiresIn: '-10s' },
-    );
+    const expiredToken = jwt.sign({ userId: 'user-123', email: 'john@example.com' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '-10s',
+    });
     const socket = createMockSocket(expiredToken);
     const next = vi.fn();
 
@@ -361,11 +359,10 @@ describe('REST auth middleware (/api router protection)', () => {
       .set('Authorization', 'Bearer not-a-jwt');
     expect(malformedRes.status).toBe(401);
 
-    const expiredToken = jwt.sign(
-      { userId: 'user-123', email: 'john@example.com' },
-      TEST_SECRET,
-      { algorithm: 'HS256', expiresIn: '-10s' },
-    );
+    const expiredToken = jwt.sign({ userId: 'user-123', email: 'john@example.com' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '-10s',
+    });
     const expiredRes = await request(app)
       .get('/api/protected-resource')
       .set('Authorization', `Bearer ${expiredToken}`);
@@ -389,11 +386,67 @@ describe('REST auth middleware (/api router protection)', () => {
       });
 
     const app = createRouterTestApp();
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${token}`);
+    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body.data.id).toBe('user-123');
+  });
+});
+
+describe('Server-side identity enforcement', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('getAuthenticatedUserId uses req.user and ignores spoofed body/query userId', () => {
+    const req = {
+      user: { userId: 'jwt-user-1', accountId: 'jwt-user-1', email: 'a@b.com', role: 'USER' },
+      body: { userId: 'spoofed-user', senderId: 'spoofed-sender' },
+      query: { userId: 'spoofed-query-user' },
+    } as unknown as express.Request;
+
+    expect(getAuthenticatedUserId(req)).toBe('jwt-user-1');
+    expect(() =>
+      getAuthenticatedUserId({ body: { userId: 'spoofed' } } as express.Request),
+    ).toThrow('You are not authorized');
+  });
+
+  it('getSocketUserId uses socket.data.user and throws when unauthenticated', () => {
+    const authedSocket = {
+      data: { user: { userId: 'jwt-socket-user', email: 'a@b.com' } },
+    } as Parameters<typeof getSocketUserId>[0];
+    const unauthedSocket = { data: {} } as Parameters<typeof getSocketUserId>[0];
+
+    expect(getSocketUserId(authedSocket)).toBe('jwt-socket-user');
+    expect(() => getSocketUserId(unauthedSocket)).toThrow('Unauthorized');
+  });
+
+  it('GET /api/auth/me ignores spoofed userId query param and uses JWT userId', async () => {
+    const token = jwt.sign({ userId: 'jwt-user-1', email: 'jwt@example.com' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '15m',
+    });
+
+    mockUserFindUnique
+      .mockResolvedValueOnce({ id: 'jwt-user-1', email: 'jwt@example.com' })
+      .mockResolvedValueOnce({
+        id: 'jwt-user-1',
+        name: 'JWT User',
+        email: 'jwt@example.com',
+        lastSeen: null,
+        createdAt: new Date('2026-12-06T00:00:00.000Z'),
+      });
+
+    const app = createTestApp();
+    const res = await request(app)
+      .get('/api/auth/me?userId=victim-user-999')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe('jwt-user-1');
+    expect(mockUserFindUnique).toHaveBeenNthCalledWith(1, {
+      where: { id: 'jwt-user-1' },
+      select: { id: true, email: true },
+    });
   });
 });

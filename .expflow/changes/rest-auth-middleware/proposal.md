@@ -16,12 +16,14 @@ Implement Issue 2.6 (`docs/milestones/02-authentication-security/issues/06-rest-
 ## Scope
 
 **In scope:**
+
 - Update `AuthUser` in `src/app/utils/JWT.ts` and `src/app/middlewares/auth.ts` so `req.user` includes `userId` (alongside `accountId`, `email`, `role`).
 - Ensure `getToken` in `src/app/middlewares/auth.ts` cleanly handles `Authorization: Bearer <token>` (trimming whitespace and rejecting empty/malformed Bearer values with `401`).
 - Apply `auth()` at the `/api` router level in `src/routes.ts` for all `/api/*` routes except `POST /auth/register` and `POST /auth/login`, while keeping route-level `auth()` on protected routes in `account.route.ts`.
 - Add integration tests in `src/app/modules/account/account.test.ts` verifying `/api/auth/register` and `/api/auth/login` are accessible without `Authorization`, while protected `/api/*` endpoints reject missing, malformed, or expired `Bearer` tokens with `401` and attach `req.user.userId` on valid tokens.
 
 **Out of scope:**
+
 - Changing Swagger UI (`/docs`) or root health check (`GET /`) in `src/app.ts`.
 - Adding new business endpoints or modifying Prisma schemas.
 

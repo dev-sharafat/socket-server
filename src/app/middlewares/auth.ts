@@ -64,7 +64,12 @@ const auth = (...roles: ROLE[]) => {
         throw new AppError('You do not have permission to perform this action', 403);
       }
 
-      req.user = { userId: account.id, accountId: account.id, email: account.email, role: account.role };
+      req.user = {
+        userId: account.id,
+        accountId: account.id,
+        email: account.email,
+        role: account.role,
+      };
       next();
     } catch (err) {
       next(err);

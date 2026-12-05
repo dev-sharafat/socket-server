@@ -28,34 +28,40 @@ A real-time group chat backend built with **Node.js, Express.js, TypeScript, Soc
 ## Project Setup & Installation
 
 ### 1. Prerequisites
+
 - **Node.js** (v18+ recommended)
 - **MongoDB** (MongoDB Atlas cluster or local MongoDB configured as a **replica set** — required by Prisma for MongoDB transactions)
 
 ### 2. Clone & Install Dependencies
+
     git clone <your-repository-url>
     cd <your-project-folder>
     npm install
 
 ### 3. Environment Configuration
+
 Copy `.env.example` to `.env` and fill in your credentials:
-    cp .env.example .env
+cp .env.example .env
 
 #### Environment Variables (`.env.example`)
-| Variable | Description | Example |
-| :--- | :--- | :--- |
-| `PORT` | Server port | `5000` |
-| `NODE_ENV` | Application environment (`development` / `production`) | `development` |
-| `DATABASE_URL` | MongoDB connection string (must support replica set) | `mongodb+srv://user:pass@cluster.mongodb.net/groupchat?retryWrites=true&w=majority` |
-| `JWT_SECRET` | Secret key for signing JWTs | `super_secret_jwt_key_change_me` |
-| `JWT_EXPIRES_IN` | Token expiration duration | `7d` |
-| `CLIENT_URL` | Allowed CORS origin(s) | `http://localhost:3000` |
+
+| Variable         | Description                                            | Example                                                                             |
+| :--------------- | :----------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `PORT`           | Server port                                            | `5000`                                                                              |
+| `NODE_ENV`       | Application environment (`development` / `production`) | `development`                                                                       |
+| `DATABASE_URL`   | MongoDB connection string (must support replica set)   | `mongodb+srv://user:pass@cluster.mongodb.net/groupchat?retryWrites=true&w=majority` |
+| `JWT_SECRET`     | Secret key for signing JWTs                            | `super_secret_jwt_key_change_me`                                                    |
+| `JWT_EXPIRES_IN` | Token expiration duration                              | `7d`                                                                                |
+| `CLIENT_URL`     | Allowed CORS origin(s)                                 | `http://localhost:3000`                                                             |
 
 ### 4. Prisma Setup
+
 Generate the Prisma client and push the schema to MongoDB:
-    npx prisma generate
-    npx prisma db push
+npx prisma generate
+npx prisma db push
 
 ### 5. Run the Server
+
     # Development mode (with hot reload)
     npm run dev
 
@@ -67,12 +73,12 @@ Generate the Prisma client and push the schema to MongoDB:
 
 ## Database Models (Prisma Schema)
 
-| Model | Fields | Notes |
-| :--- | :--- | :--- |
-| **User** | `id`, `name`, `email`, `password`, `lastSeen`, `createdAt` | `email` is unique; `password` is hashed with `bcrypt` |
-| **Group** | `id`, `name`, `inviteCode`, `createdBy`, `createdAt` | `inviteCode` is unique |
-| **GroupMember** | `id`, `groupId`, `userId`, `role`, `joinedAt` | `role`: `ADMIN` \| `MEMBER`; compound unique on `(groupId, userId)` |
-| **Message** | `id`, `groupId`, `senderId`, `content`, `type`, `createdAt` | `type`: `TEXT` \| `SYSTEM` |
+| Model           | Fields                                                      | Notes                                                               |
+| :-------------- | :---------------------------------------------------------- | :------------------------------------------------------------------ |
+| **User**        | `id`, `name`, `email`, `password`, `lastSeen`, `createdAt`  | `email` is unique; `password` is hashed with `bcrypt`               |
+| **Group**       | `id`, `name`, `inviteCode`, `createdBy`, `createdAt`        | `inviteCode` is unique                                              |
+| **GroupMember** | `id`, `groupId`, `userId`, `role`, `joinedAt`               | `role`: `ADMIN` \| `MEMBER`; compound unique on `(groupId, userId)` |
+| **Message**     | `id`, `groupId`, `senderId`, `content`, `type`, `createdAt` | `type`: `TEXT` \| `SYSTEM`                                          |
 
 ---
 
@@ -81,35 +87,39 @@ Generate the Prisma client and push the schema to MongoDB:
 > **Authentication:** All endpoints except `/api/auth/register` and `/api/auth/login` require the `Authorization: Bearer <token>` header.
 
 ### Authentication
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new user account |
-| `POST` | `/api/auth/login` | Public | Authenticate user and receive JWT |
-| `GET` | `/api/auth/me` | Protected | Retrieve current authenticated user's profile |
+
+| Method | Endpoint             | Access    | Description                                   |
+| :----- | :------------------- | :-------- | :-------------------------------------------- |
+| `POST` | `/api/auth/register` | Public    | Register a new user account                   |
+| `POST` | `/api/auth/login`    | Public    | Authenticate user and receive JWT             |
+| `GET`  | `/api/auth/me`       | Protected | Retrieve current authenticated user's profile |
 
 ### Groups & Membership
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/groups` | Protected | Create a new group (creator becomes `ADMIN`) |
-| `GET` | `/api/groups` | Protected | List all groups the current user belongs to |
-| `GET` | `/api/groups/:groupId` | Member | Get group details and member list |
-| `POST` | `/api/groups/join` | Protected | Join a group using `{ "inviteCode": "..." }` (creates `SYSTEM` message) |
-| `PATCH` | `/api/groups/:groupId` | Admin | Rename a group |
-| `DELETE` | `/api/groups/:groupId` | Admin | Delete a group and its associated data |
-| `POST` | `/api/groups/:groupId/leave` | Member | Leave a group (`ADMIN` must transfer role or delete group first) |
-| `PATCH` | `/api/groups/:groupId/admin` | Admin | Transfer `ADMIN` role to another member |
-| `DELETE` | `/api/groups/:groupId/members/:userId` | Admin | Remove a member from the group (creates `SYSTEM` message & emits `member:removed`) |
+
+| Method   | Endpoint                               | Access    | Description                                                                        |
+| :------- | :------------------------------------- | :-------- | :--------------------------------------------------------------------------------- |
+| `POST`   | `/api/groups`                          | Protected | Create a new group (creator becomes `ADMIN`)                                       |
+| `GET`    | `/api/groups`                          | Protected | List all groups the current user belongs to                                        |
+| `GET`    | `/api/groups/:groupId`                 | Member    | Get group details and member list                                                  |
+| `POST`   | `/api/groups/join`                     | Protected | Join a group using `{ "inviteCode": "..." }` (creates `SYSTEM` message)            |
+| `PATCH`  | `/api/groups/:groupId`                 | Admin     | Rename a group                                                                     |
+| `DELETE` | `/api/groups/:groupId`                 | Admin     | Delete a group and its associated data                                             |
+| `POST`   | `/api/groups/:groupId/leave`           | Member    | Leave a group (`ADMIN` must transfer role or delete group first)                   |
+| `PATCH`  | `/api/groups/:groupId/admin`           | Admin     | Transfer `ADMIN` role to another member                                            |
+| `DELETE` | `/api/groups/:groupId/members/:userId` | Admin     | Remove a member from the group (creates `SYSTEM` message & emits `member:removed`) |
 
 ### Messages
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/groups/:groupId/messages?cursor=<messageId>&limit=20` | Member | Fetch paginated message history (default 20 per request) |
+
+| Method | Endpoint                                                    | Access | Description                                              |
+| :----- | :---------------------------------------------------------- | :----- | :------------------------------------------------------- |
+| `GET`  | `/api/groups/:groupId/messages?cursor=<messageId>&limit=20` | Member | Fetch paginated message history (default 20 per request) |
 
 ---
 
 ## Socket.io Events Reference
 
 ### Connection & Authentication
+
 Clients must pass their JWT via the handshake auth object:
 
     const socket = io("http://localhost:5000", {
@@ -119,6 +129,7 @@ Clients must pass their JWT via the handshake auth object:
     });
 
 ### Acknowledgement Format
+
 Every client-to-server event accepts an acknowledgement callback returning:
 
     // Success
@@ -129,17 +140,17 @@ Every client-to-server event accepts an acknowledgement callback returning:
 
 ### Event Specifications
 
-| Event | Direction | Payload | Behavior |
-| :--- | :--- | :--- | :--- |
-| `group:join` | Client -> Server | `{ groupId: string }` | Verifies group membership in DB, then joins socket to `groupId` room |
-| `group:leave` | Client -> Server | `{ groupId: string }` | Removes socket from `groupId` room (DB membership remains intact) |
-| `message:send` | Client -> Server | `{ groupId: string, content: string }` | Validates membership & length (`1–1000` chars), saves to DB, broadcasts `message:new` |
-| `message:new` | Server -> Room | `{ message, sender }` | Delivers newly saved `TEXT` or `SYSTEM` message to room members |
-| `typing:start` | Client -> Server | `{ groupId: string }` | Validates membership and emits `typing:update` (`isTyping: true`) to room |
-| `typing:stop` | Client -> Server | `{ groupId: string }` | Validates membership and emits `typing:update` (`isTyping: false`) to room |
-| `typing:update` | Server -> Room | `{ groupId, userId, isTyping }` | Broadcast to all room members except the typer |
-| `presence:update` | Server -> Room | `{ userId, isOnline, lastSeen }` | Emitted to shared group rooms when user connects first socket or closes last socket |
-| `member:removed` | Server -> Room & User | `{ groupId, userId }` | Notifies room and removed user; forces removed user's sockets to leave room |
+| Event             | Direction             | Payload                                | Behavior                                                                              |
+| :---------------- | :-------------------- | :------------------------------------- | :------------------------------------------------------------------------------------ |
+| `group:join`      | Client -> Server      | `{ groupId: string }`                  | Verifies group membership in DB, then joins socket to `groupId` room                  |
+| `group:leave`     | Client -> Server      | `{ groupId: string }`                  | Removes socket from `groupId` room (DB membership remains intact)                     |
+| `message:send`    | Client -> Server      | `{ groupId: string, content: string }` | Validates membership & length (`1–1000` chars), saves to DB, broadcasts `message:new` |
+| `message:new`     | Server -> Room        | `{ message, sender }`                  | Delivers newly saved `TEXT` or `SYSTEM` message to room members                       |
+| `typing:start`    | Client -> Server      | `{ groupId: string }`                  | Validates membership and emits `typing:update` (`isTyping: true`) to room             |
+| `typing:stop`     | Client -> Server      | `{ groupId: string }`                  | Validates membership and emits `typing:update` (`isTyping: false`) to room            |
+| `typing:update`   | Server -> Room        | `{ groupId, userId, isTyping }`        | Broadcast to all room members except the typer                                        |
+| `presence:update` | Server -> Room        | `{ userId, isOnline, lastSeen }`       | Emitted to shared group rooms when user connects first socket or closes last socket   |
+| `member:removed`  | Server -> Room & User | `{ groupId, userId }`                  | Notifies room and removed user; forces removed user's sockets to leave room           |
 
 ---
 

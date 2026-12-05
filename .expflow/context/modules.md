@@ -4,11 +4,16 @@ Read only the modules relevant to the current task. Do not load every module
 context.
 
 <!-- expflow:modules:start -->
-| Module | Status | Route | Context |
-| --- | --- | --- | --- |
-| account | Implemented | /api/auth | modules/auth.md |
-| profile | Implemented | /api/profile | modules/profile.md |
+
+| Module   | Status      | Route                         | Context                   |
+| -------- | ----------- | ----------------------------- | ------------------------- |
+| account  | Implemented | /api/auth                     | modules/auth.md           |
+| group    | Implemented | /api/groups                   | src/app/modules/group/    |
+| message  | Implemented | /api/groups/:groupId/messages | src/app/modules/message/  |
+| presence | Implemented | Socket.IO                     | src/app/modules/presence/ |
+
 <!-- expflow:modules:end -->
+
 ## Capability contexts
 
 These describe shared infrastructure that is not a single `src/app/modules/`

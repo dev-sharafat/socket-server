@@ -16,12 +16,14 @@ Implement Issue 2.5 (`docs/milestones/02-authentication-security/issues/05-socke
 ## Scope
 
 **In scope:**
+
 - Create `socketAuthMiddleware` in `src/app/modules/account/account.socket.ts` (following the modular pattern under `src/app/modules/account/`).
 - Register `io.use(socketAuthMiddleware)` inside `initSocketIO` in `src/app/lib/socket.ts`.
 - Read `socket.handshake.auth?.token` (supporting raw JWT and optional `Bearer ` prefix), verify via `jwtHelpers.verifyToken<JwtPayloadType>`, extract `userId` (`payload.userId ?? payload.accountId`), attach `socket.data.user = { userId, email: payload.email }`, and call `next(err)` on missing/invalid/expired tokens.
 - Add unit tests (e.g., `src/app/modules/account/account.socket.test.ts` or in `account.test.ts`) covering valid token, missing token, invalid token, and expired token.
 
 **Out of scope:**
+
 - Socket.IO room joining, messaging events, or presence tracking (future milestones).
 - REST Swagger path entries (Socket.IO uses WebSocket/Engine.IO handshakes rather than REST endpoints; a brief note can be included in the `Auth` tag description if desired).
 

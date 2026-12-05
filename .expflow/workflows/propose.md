@@ -40,9 +40,11 @@ Create exactly two files under `.expflow/changes/<change-id>/`.
 Start with frontmatter:
 
 ---
+
 id: <change-id>
 status: proposed
 created: <YYYY-MM-DD>
+
 ---
 
 Then include these sections:

@@ -16,6 +16,7 @@ Implement a public `POST /api/auth/register` endpoint that allows a new user to 
 ## Scope
 
 **In scope:**
+
 - Register `POST /api/auth/register` route in the account module under `/api/auth`.
 - Zod validation for request body `{ name, email, password }`.
 - Controller handler using the existing `catchAsync` + `manageResponse` pattern.
@@ -24,6 +25,7 @@ Implement a public `POST /api/auth/register` endpoint that allows a new user to 
 - Response excludes the `password` field.
 
 **Out of scope:**
+
 - Login/sign-in, token issuance, session creation.
 - Email verification, OTP, password reset.
 - Social login.

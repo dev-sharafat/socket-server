@@ -41,9 +41,11 @@ Do not invent commands that are not defined by the project.
 Create `.expflow/changes/<change-id>/verification.md` with frontmatter:
 
 ---
+
 id: <change-id>
 status: passed | failed | partial
 verified: <YYYY-MM-DD>
+
 ---
 
 Then include:

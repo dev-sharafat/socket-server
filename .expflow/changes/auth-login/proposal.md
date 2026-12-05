@@ -16,6 +16,7 @@ Implement Issue 2.2 (`docs/milestones/02-authentication-security/issues/02-auth-
 ## Scope
 
 **In scope:**
+
 - Add `loginSchema` (`{ email, password }`) and `LoginInput` type in `src/app/modules/account/account.validation.ts`.
 - Add `loginUserIntoDb` (or `login`) in `src/app/modules/account/account.service.ts` to look up `User` by `email`, verify `password` with `bcrypt.compare`, throw a uniform `401` `AppError('Invalid email or password', 401)` on failure (no email enumeration), and return a signed JWT plus sanitized user object (excluding `password`).
 - Add `AccountController.login` in `src/app/modules/account/account.controller.ts` using `catchAsync` and `manageResponse` (status `200`).
@@ -24,6 +25,7 @@ Implement Issue 2.2 (`docs/milestones/02-authentication-security/issues/02-auth-
 - Add unit/integration tests covering valid login, invalid email, wrong password, uniform error message, and validation errors.
 
 **Out of scope:**
+
 - Refresh token rotation, logout, OTP verification, forgot/reset password, or social login.
 - Modifying Prisma schemas (`User` model already has `email @unique` and `password`).
 - Modifying existing `POST /api/auth/register` behavior.

@@ -21,12 +21,14 @@ The objective is to add clean, optimized OpenAPI 3.0 Swagger documentation in `s
 ## Scope
 
 **In scope:**
+
 - Document `POST /api/auth/register` in `src/app/modules/account/account.swagger.ts` (request body `{ name, email, password }`, `201` success response excluding password, `400` validation error, `409` duplicate email conflict, and `security: []` override since registration is public).
 - Register the account Swagger definitions in `src/swaggerOptions.ts` (`paths` and reusable `components.schemas` if appropriate) so `/docs` renders cleanly in both TypeScript dev (`tsx`) and compiled JS (`dist/`).
 - Add automated tests in `src/app/modules/account/account.test.ts` covering validation, password hashing, user creation without returning `password`, public access (no `Authorization` header), and duplicate email error handling.
 - Update `docs/milestones/02-authentication-security/issues/01-auth-register.md` status once verified.
 
 **Out of scope:**
+
 - Login, refresh tokens, sessions, OTP, email verification, or password reset.
 - Modifying the Prisma `User` schema or existing registration business logic unless a bug is uncovered during testing.
 - Adding rate-limiting infrastructure not yet present in `src/app/middlewares/`.

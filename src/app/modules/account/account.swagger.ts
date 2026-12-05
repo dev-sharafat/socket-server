@@ -242,7 +242,8 @@ export const accountSwaggerPaths = {
     post: {
       tags: ['Auth'],
       summary: 'Authenticate a user and issue a JWT',
-      description: 'Public endpoint to authenticate with email and password and receive a signed JWT.',
+      description:
+        'Public endpoint to authenticate with email and password and receive a signed JWT.',
       security: [],
       requestBody: {
         required: true,
@@ -292,7 +293,8 @@ export const accountSwaggerPaths = {
     get: {
       tags: ['Auth'],
       summary: 'Get current authenticated user profile',
-      description: 'Protected endpoint that returns the authenticated user profile from the verified JWT.',
+      description:
+        'Protected endpoint that returns the authenticated user profile from the verified JWT.',
       security: [{ AuthorizationToken: [] }],
       responses: {
         200: {
@@ -322,7 +324,8 @@ export const accountSwaggerPaths = {
     patch: {
       tags: ['Auth'],
       summary: 'Change current user password',
-      description: 'Protected endpoint to verify current password and update it with a bcrypt-hashed new password.',
+      description:
+        'Protected endpoint to verify current password and update it with a bcrypt-hashed new password.',
       security: [{ AuthorizationToken: [] }],
       requestBody: {
         required: true,

@@ -16,6 +16,7 @@ Complete Issue 2.4 (`docs/milestones/02-authentication-security/issues/04-auth-b
 ## Scope
 
 **In scope:**
+
 - Add `BCRYPT_SALT_ROUNDS` (optional env var defaulting to `12`, validated `>= 10` outside `test`, or `4` in `test`) in `src/app/configs/index.ts` (or a dedicated `src/app/utils/password.ts` helper using `configs.is_test ? 4 : 12`).
 - Create `src/app/utils/password.ts` exporting `hashPassword(plain)` and `comparePassword(plain, hash)` so registration, login, and password change reuse one shared helper.
 - Refactor `createAccountIntoDb` and `loginIntoDb` in `src/app/modules/account/account.service.ts` to use `hashPassword` and `comparePassword`.
@@ -25,6 +26,7 @@ Complete Issue 2.4 (`docs/milestones/02-authentication-security/issues/04-auth-b
 - Add tests in `src/app/modules/account/account.test.ts` covering `hashPassword`/`comparePassword` and `PATCH /api/auth/change-password`.
 
 **Out of scope:**
+
 - Forgot-password / reset-password email OTP flows.
 - Logging middleware changes (existing `req` logging does not log request bodies).
 - Modifying Prisma `User` schema.
