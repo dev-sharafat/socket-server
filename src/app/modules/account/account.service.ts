@@ -11,7 +11,7 @@ import type { ChangePasswordInput, LoginInput, RegisterInput } from './account.v
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6B7v5zKz0Q9d5Q8u1V0l6vX6H7J8K9O';
 
 const createAccountIntoDb = async (req: Request) => {
-  const { name, email, password } = req.body as RegisterInput;
+  const { name, email, password,role } = req.body as RegisterInput;
 
   const hashedPassword = await hashPassword(password);
 
@@ -19,6 +19,7 @@ const createAccountIntoDb = async (req: Request) => {
     data: {
       name,
       email,
+      role,
       password: hashedPassword,
     },
   });
