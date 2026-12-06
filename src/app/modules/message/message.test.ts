@@ -32,6 +32,9 @@ const mockUserFindUnique = vi.fn();
 const mockGroupMemberFindUnique = vi.fn();
 const mockMessageCreate = vi.fn();
 const mockMessageFindMany = vi.fn();
+const mockMessageFindUnique = vi.fn();
+const mockMessageUpdate = vi.fn();
+const mockMessageDelete = vi.fn();
 
 vi.mock('../../lib/prisma.js', () => ({
   prisma: {
@@ -40,8 +43,18 @@ vi.mock('../../lib/prisma.js', () => ({
     message: {
       create: mockMessageCreate,
       findMany: mockMessageFindMany,
+      findUnique: mockMessageFindUnique,
+      update: mockMessageUpdate,
+      delete: mockMessageDelete,
     },
   },
+}));
+
+const mockEmit = vi.fn();
+const mockIoTo = vi.fn(() => ({ emit: mockEmit }));
+
+vi.mock('../../lib/socket.js', () => ({
+  io: { to: mockIoTo },
 }));
 
 const { default: appRouter } = await import('../../../routes.js');
@@ -63,6 +76,13 @@ describe('Message pagination & P2023 error handling', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUserFindUnique.mockResolvedValue({ id: 'user-1', email: 'a@b.com' });
+    mockGroupMemberFindUnique.mockResolvedValue({
+      id: 'gm-1',
+      groupId: 'group-1',
+      userId: 'user-1',
+      role: 'MEMBER',
+    });
+    mockIoTo.mockReturnValue({ emit: mockEmit });
   });
 
   it('GET /api/groups/:groupId/messages returns paginated history with nextCursor', async () => {
@@ -102,6 +122,203 @@ describe('Message pagination & P2023 error handling', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Invalid ID format');
+  });
+});
+
+describe('Message REST CRUD endpoints', () => {
+  const authHeader = () => `Bearer ${signToken()}`;
+  const sender = { id: 'user-1', name: 'Alice', email: 'a@b.com' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUserFindUnique.mockResolvedValue({ id: 'user-1', email: 'a@b.com' });
+    mockGroupMemberFindUnique.mockResolvedValue({
+      id: 'gm-1',
+      groupId: 'group-1',
+      userId: 'user-1',
+      role: 'MEMBER',
+    });
+    mockIoTo.mockReturnValue({ emit: mockEmit });
+  });
+
+  it('POST /api/groups/:groupId/messages creates a message and emits message:new', async () => {
+    mockMessageCreate.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-1',
+      content: 'Hello world',
+      type: 'TEXT',
+      sender,
+    });
+
+    const res = await request(createTestApp())
+      .post('/api/groups/group-1/messages')
+      .set('Authorization', authHeader())
+      .send({ content: 'Hello world' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.senderId).toBe('user-1');
+    expect(mockMessageCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          groupId: 'group-1',
+          senderId: 'user-1',
+          content: 'Hello world',
+        }),
+      }),
+    );
+    expect(mockIoTo).toHaveBeenCalledWith('group-1');
+    expect(mockEmit).toHaveBeenCalledWith('message:new', expect.objectContaining({ sender }));
+  });
+
+  it('POST rejects non-members and invalid content', async () => {
+    mockGroupMemberFindUnique.mockResolvedValueOnce(null);
+    const forbidden = await request(createTestApp())
+      .post('/api/groups/group-1/messages')
+      .set('Authorization', authHeader())
+      .send({ content: 'Hello' });
+
+    expect(forbidden.status).toBe(403);
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+
+    const invalid = await request(createTestApp())
+      .post('/api/groups/group-1/messages')
+      .set('Authorization', authHeader())
+      .send({ content: '   ' });
+
+    expect(invalid.status).toBe(400);
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+  });
+
+  it('PATCH /api/groups/:groupId/messages/:messageId updates the sender message', async () => {
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-1',
+      type: 'TEXT',
+    });
+    mockMessageUpdate.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-1',
+      content: 'Edited',
+      type: 'TEXT',
+      sender,
+    });
+
+    const res = await request(createTestApp())
+      .patch('/api/groups/group-1/messages/msg-1')
+      .set('Authorization', authHeader())
+      .send({ content: 'Edited' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.content).toBe('Edited');
+    expect(mockEmit).toHaveBeenCalledWith('message:updated', expect.objectContaining({ sender }));
+  });
+
+  it('PATCH rejects non-senders, SYSTEM messages and cross-group messages', async () => {
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-2',
+      type: 'TEXT',
+    });
+    const forbidden = await request(createTestApp())
+      .patch('/api/groups/group-1/messages/msg-1')
+      .set('Authorization', authHeader())
+      .send({ content: 'Edited' });
+    expect(forbidden.status).toBe(403);
+
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-2',
+      groupId: 'group-1',
+      senderId: 'user-1',
+      type: 'SYSTEM',
+    });
+    const system = await request(createTestApp())
+      .patch('/api/groups/group-1/messages/msg-2')
+      .set('Authorization', authHeader())
+      .send({ content: 'Edited' });
+    expect(system.status).toBe(400);
+
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-3',
+      groupId: 'group-2',
+      senderId: 'user-1',
+      type: 'TEXT',
+    });
+    const crossGroup = await request(createTestApp())
+      .patch('/api/groups/group-1/messages/msg-3')
+      .set('Authorization', authHeader())
+      .send({ content: 'Edited' });
+    expect(crossGroup.status).toBe(404);
+
+    expect(mockMessageUpdate).not.toHaveBeenCalled();
+  });
+
+  it('DELETE /api/groups/:groupId/messages/:messageId deletes for the sender', async () => {
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-1',
+      type: 'TEXT',
+    });
+    mockMessageDelete.mockResolvedValueOnce({ id: 'msg-1', groupId: 'group-1' });
+
+    const res = await request(createTestApp())
+      .delete('/api/groups/group-1/messages/msg-1')
+      .set('Authorization', authHeader());
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toBeNull();
+    expect(mockEmit).toHaveBeenCalledWith('message:deleted', {
+      messageId: 'msg-1',
+      groupId: 'group-1',
+    });
+  });
+
+  it('DELETE allows a group ADMIN to delete another member message', async () => {
+    mockGroupMemberFindUnique.mockResolvedValue({
+      id: 'gm-1',
+      groupId: 'group-1',
+      userId: 'user-1',
+      role: 'ADMIN',
+    });
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-2',
+      type: 'TEXT',
+    });
+    mockMessageDelete.mockResolvedValueOnce({ id: 'msg-1', groupId: 'group-1' });
+
+    const res = await request(createTestApp())
+      .delete('/api/groups/group-1/messages/msg-1')
+      .set('Authorization', authHeader());
+
+    expect(res.status).toBe(200);
+    expect(mockMessageDelete).toHaveBeenCalled();
+  });
+
+  it('DELETE rejects a non-sender MEMBER and missing messages', async () => {
+    mockMessageFindUnique.mockResolvedValueOnce({
+      id: 'msg-1',
+      groupId: 'group-1',
+      senderId: 'user-2',
+      type: 'TEXT',
+    });
+    const forbidden = await request(createTestApp())
+      .delete('/api/groups/group-1/messages/msg-1')
+      .set('Authorization', authHeader());
+    expect(forbidden.status).toBe(403);
+    expect(mockMessageDelete).not.toHaveBeenCalled();
+
+    mockMessageFindUnique.mockResolvedValueOnce(null);
+    const missing = await request(createTestApp())
+      .delete('/api/groups/group-1/messages/msg-404')
+      .set('Authorization', authHeader());
+    expect(missing.status).toBe(404);
+    expect(mockMessageDelete).not.toHaveBeenCalled();
   });
 });
 

@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from 'express';
 import auth from './app/middlewares/auth.js';
 import accountRouter from './app/modules/account/account.route.js';
 import groupRouter from './app/modules/group/group.route.js';
+import messageRouter from './app/modules/message/message.route.js';
 
 const appRouter = Router();
 
@@ -17,6 +18,7 @@ appRouter.use((req: Request, res: Response, next: NextFunction) => {
 const moduleRoutes = [
   { path: '/auth', route: accountRouter },
   { path: '/groups', route: groupRouter },
+  { path: '/groups', route: messageRouter },
 ];
 
 moduleRoutes.forEach((route) => appRouter.use(route.path, route.route));

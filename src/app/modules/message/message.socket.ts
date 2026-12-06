@@ -27,6 +27,23 @@ export const emitMessageNew = (ioServer: IOServer, createdMessage: MessageWithSe
   ioServer.to(message.groupId).emit('message:new', { message, sender });
 };
 
+/** Broadcasts an updated message and its sender to the group room. */
+export const emitMessageUpdated = (ioServer: IOServer, updatedMessage: MessageWithSender): void => {
+  const { sender, ...message } = updatedMessage;
+  ioServer.to(message.groupId).emit('message:updated', { message, sender });
+};
+
+/** Broadcasts a deleted message identifier to the group room. */
+export const emitMessageDeleted = (
+  ioServer: IOServer,
+  deletedMessage: { id: string; groupId: string },
+): void => {
+  ioServer.to(deletedMessage.groupId).emit('message:deleted', {
+    messageId: deletedMessage.id,
+    groupId: deletedMessage.groupId,
+  });
+};
+
 /** Registers message-related Socket.IO event handlers on an authenticated socket. */
 export const registerMessageSocketHandlers = (ioServer: IOServer, socket: Socket): void => {
   socket.on('message:send', async (payload: unknown, ack?: unknown) => {

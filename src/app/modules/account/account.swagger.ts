@@ -7,7 +7,8 @@ export const accountSwaggerSchemas = {
         type: 'string',
         minLength: 1,
         example: 'John Doe',
-      },role:{
+      },
+      role: {
         type: 'string',
         enum: ['USER'],
         example: 'USER',

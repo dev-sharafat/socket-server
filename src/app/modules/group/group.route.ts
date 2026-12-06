@@ -2,7 +2,6 @@ import { Router } from 'express';
 import auth from '../../middlewares/auth.js';
 import requireGroupMember from '../../middlewares/group_role.js';
 import RequestValidator from '../../middlewares/request_validator.js';
-import { MessageController } from '../message/message.controller.js';
 import { GroupController } from './group.controller.js';
 import {
   createGroupSchema,
@@ -39,11 +38,4 @@ groupRoute.delete(
   requireGroupMember('ADMIN'),
   GroupController.removeMember,
 );
-groupRoute.get(
-  '/:groupId/messages',
-  auth(),
-  requireGroupMember(),
-  MessageController.getGroupMessages,
-);
-
 export default groupRoute;
