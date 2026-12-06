@@ -35,3 +35,6 @@ coverage/
 
 # backups made by `exp-node-server -g <name> --force`
 .exp-node-server/
+.agents/
+.expflow/
+.opencode/
