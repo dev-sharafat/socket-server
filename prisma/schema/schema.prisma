@@ -11,40 +11,60 @@ enum ROLE {
   ADMIN
   USER
 }
+model Account {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  email              String   @unique
+  password           String?
+  role               ROLE     @default(USER)
+  isDeleted          Boolean  @default(false)
+  isAccountVerified  Boolean  @default(false)
+  tokenVersion       Int      @default(0)
+  lastOtp            String?
+  lastOtpSendingTime DateTime?
+  otpAttempts        Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-// model RefreshToken {
-//   tokenHash    String    @id @map("_id")
-//   accountId    String    @db.ObjectId
-//   familyId     String
-//   tokenVersion Int
-//   expiresAt    DateTime
-//   usedAt       DateTime?
-//   createdAt    DateTime  @default(now())
+  profile        Profile?
+  refreshTokens  RefreshToken[]
+}
 
-//   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
-
-//   @@index([accountId])
-//   @@index([familyId])
-//   @@index([expiresAt])
-// }
+model RefreshToken {
+  tokenHash    String   @id @map("_id")
+  accountId    String   @db.ObjectId
+  familyId     String
+  tokenVersion Int
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime @default(now())
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
 
 // model RateLimit {
 //   key     String   @id @map("_id")
 //   hits    Int
 //   resetAt DateTime
 
-//   @@index([resetAt])
-// }
+model RateLimit {
+  key     String @id @map("_id")
+  hits    Int
+  resetAt DateTime
+  @@index([resetAt])
+}
 
-// model Profile {
-//   id        String @id @default(auto()) @map("_id") @db.ObjectId
-//   accountId String @unique @db.ObjectId
 
-//   fullName     String
-//   profilePhoto String?
+model Profile {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  accountId String @unique @db.ObjectId
 
-//   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
-// }
+  fullName     String
+  profilePhoto String?
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
 
 enum GroupRole {
   ADMIN
